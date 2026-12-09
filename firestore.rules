@@ -1,0 +1,20 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Private student workspace: Only the logged-in owner can read/write their tasks, notes, and quizzes
+    match /artifacts/{appId}/users/{userId}/{document=**} {
+      allow read, write: if request.auth != null && request.auth.uid == userId;
+    }
+
+    // Shared Student Community: Any authenticated student can read and publish study resources
+    match /artifacts/{appId}/public/data/communityPosts/{postId} {
+      allow read: if request.auth != null;
+      allow create: if request.auth != null
+                    && request.resource.data.title is string
+                    && request.resource.data.title.size() > 0
+                    && request.resource.data.title.size() <= 200;
+      allow update: if request.auth != null;
+      allow delete: if false;
+    }
+  }
+}
